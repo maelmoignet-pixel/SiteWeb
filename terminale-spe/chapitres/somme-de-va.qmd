@@ -24,6 +24,7 @@ toc: false
 
 - [Cours : Somme de variables aléatoires](../cours/somme-de-va/somme-de-va-terminale.qmd)
 - [Types bac: sujets](../cours/somme-de-va/somme-de-va-terminale-probas-au-bac-sujet.pdf)
+- [Types bac: corrections](../cours/somme-de-va/somme-de-va-terminale-probas-au-bac-correction.pdf)
 
 ## Évaluations et DS
 
