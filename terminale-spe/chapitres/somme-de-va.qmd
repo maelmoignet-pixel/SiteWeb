@@ -40,7 +40,7 @@ toc: false
 
 :::
 
-::: {.callout-note collapse="true" appearance="simple" icon=false title="📁 2026 – DS et évaluations"}
+::::: {.callout-note collapse="true" appearance="simple" icon=false title="📁 2026 – DS et évaluations"}
 
 <!-- ➕ AJOUTER UN DOCUMENT :
      1. Copie ton PDF dans le dossier  terminale-spe/2026-DS-eval/somme-de-va/  (sur ton disque)
@@ -48,6 +48,14 @@ toc: false
         - [Titre affiché](../2026-DS-eval/somme-de-va/nom-exact-du-fichier.pdf)
      Le nom doit être IDENTIQUE au fichier : majuscules, tirets, extension .pdf -->
 
-*Documents bientôt disponibles.* <!-- ← supprime cette phrase quand tu ajoutes un document -->
+:::: {.evals}
 
+::: {.eval}
+[Évaluation n°6]{.eval-titre} [3 décembre 2026]{.eval-date}
+
+[Sujet](../2026-DS-eval/somme-de-va/somme-de-va-terminale-2026-eval6-sujet.pdf){.eval-btn .sujet} [Correction](../2026-DS-eval/somme-de-va/somme-de-va-terminale-2026-eval6-correction.pdf){.eval-btn .correction}
 :::
+
+::::
+
+:::::
