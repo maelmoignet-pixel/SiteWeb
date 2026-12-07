@@ -852,6 +852,8 @@ On a alors $\overrightarrow{u}\cdot\overrightarrow{v}=xx'+yy'+zz'$ et $\|\overri
 
 # Équations de plans et de droites de l'espace
 
+Dans toute cette partie, on se place dans un repère orthonormé de l'espace.
+
 ## Plans
 
 ### Équation(s) cartésienne et paramétriques
@@ -881,7 +883,7 @@ $$
 :::
 
 ::: {.proposition}
-Un plan $\mathcal{P}$ passant par un point $A(x_0,y_0,z_0)$ et dirigé par les vecteurs $\overrightarrow{u}(u_1,u_2,u_3)$ et $\overrightarrow{v}(v_1,v_2,v_3)$ admet la représentation **paramétrique** suivante :
+Un plan $\mathcal{P}$ passant par un point $A(x_0,y_0,z_0)$ et dirigé par les vecteurs non colinéaires $\overrightarrow{u}(u_1,u_2,u_3)$ et $\overrightarrow{v}(v_1,v_2,v_3)$ admet la représentation **paramétrique** suivante :
 
 $$
 \mathcal{P} :
