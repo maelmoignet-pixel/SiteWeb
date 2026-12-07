@@ -167,7 +167,8 @@ ul.task-list li input[type="checkbox"] {
         - [Cours : Fonctions 2 : fonctions de référence](../cours/fonction-2-references/nom-du-cours.qmd)
      (Les images du cours vont dans un sous-dossier images-cours, à côté du .qmd.) -->
 <ul>
-<li><a href="../../seconde/cours/fonction-2-references/fonction-2-references.html">Cours : Fonctions de référence</a></li>
+<li><p><a href="../../seconde/cours/fonction-2-references/fonction-2-references.html">Cours : Fonctions de référence</a></p></li>
+<li><p><a href="../cours/fonction-2-references/fonction-2-references-seconde-TD.pdf">TD : Fonctions de référence</a></p></li>
 </ul>
 </section>
 <section id="évaluations-et-ds" class="level2">
@@ -3505,7 +3506,7 @@ body:has(.encre-zone.plein) .encre-avertissements { top: auto; bottom: 86px; }  
   const cleCache = url => { const u = new URL(url); let p = u.pathname; if (p.endsWith("/")) p += "index.html"; return u.origin + p; };
   let preparation = false;
   // encadré de progression (en bas à gauche) : on voit que la préparation avance, ou ce qui l'a bloquée
-  const VERSION_TABLEAU = "27/11 à 12h16";                      // remplacée par la date de publication (publier.sh)
+  const VERSION_TABLEAU = "07/12 à 16h01";                      // remplacée par la date de publication (publier.sh)
   function progres(texte, part, etat) {
     let d = document.querySelector(".encre-hl-progres");
     if (!d) { d = document.createElement("div"); d.className = "encre-hl-progres"; d.innerHTML = '<button title="Masquer">✕</button><span></span><div class="barre"><i></i></div>';
