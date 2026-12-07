@@ -24,6 +24,8 @@ toc: false
 
 - [Cours : Fonctions de référence](../cours/fonction-2-references/fonction-2-references.qmd)
 
+- [TD : Fonctions de référence](../cours/fonction-2-references/fonction-2-references-seconde-TD.pdf)
+
 ## Évaluations et DS
 
 ::: {.callout-note collapse="true" appearance="simple" icon=false title="📁 2025 – DS et évaluations"}
