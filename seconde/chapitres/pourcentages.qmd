@@ -38,7 +38,7 @@ toc: false
 
 :::
 
-::: {.callout-note collapse="true" appearance="simple" icon=false title="📁 2026 – DS et évaluations"}
+::::: {.callout-note collapse="true" appearance="simple" icon=false title="📁 2026 – DS et évaluations"}
 
 <!-- ➕ AJOUTER UN DOCUMENT :
      1. Copie ton PDF dans le dossier  seconde/2026-DS-eval/pourcentages/  (sur ton disque)
@@ -46,6 +46,14 @@ toc: false
         - [Titre affiché](../2026-DS-eval/pourcentages/nom-exact-du-fichier.pdf)
      Le nom doit être IDENTIQUE au fichier : majuscules, tirets, extension .pdf -->
 
-*Documents bientôt disponibles.* <!-- ← supprime cette phrase quand tu ajoutes un document -->
+:::: {.evals}
 
+::: {.eval}
+[Évaluation n°8]{.eval-titre} [3 décembre 2026]{.eval-date}
+
+[Sujet](../2026-DS-eval/pourcentages/pourcentages-seconde-2026-eval8-sujet.pdf){.eval-btn .sujet} [Correction](../2026-DS-eval/pourcentages/pourcentages-seconde-2026-eval8-correction.pdf){.eval-btn .correction}
 :::
+
+::::
+
+:::::
