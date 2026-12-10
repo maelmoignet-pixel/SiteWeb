@@ -1163,7 +1163,6 @@ Solution
 </section>
 <section id="équations-de-plans-et-de-droites-de-lespace" class="level1" data-number="3">
 <h1 data-number="3"><span class="header-section-number">3</span> Équations de plans et de droites de l’espace</h1>
-<p>Dans toute cette partie, on se place dans un repère orthonormé de l’espace.</p>
 <section id="plans" class="level2" data-number="3.1">
 <h2 data-number="3.1" class="anchored" data-anchor-id="plans"><span class="header-section-number">3.1</span> Plans</h2>
 <section id="équations-cartésienne-et-paramétriques" class="level3" data-number="3.1.1">
@@ -1186,7 +1185,7 @@ M(x,y,z)\in\mathcal{P}\Longleftrightarrow\overrightarrow{AM}\cdot\overrightarrow
 <p><em>Réciproquement :</em> tout plan admettant une équation cartésienne du type <span class="math inline">ax+by+cz+d=0</span> admet pour vecteur normal le vecteur de coordonnées <span class="math inline">(a,b,c)</span>.</p>
 </div>
 <div class="proposition">
-<p>Un plan <span class="math inline">\mathcal{P}</span> passant par un point <span class="math inline">A(x_0,y_0,z_0)</span> et dirigé par les vecteurs non colinéaires <span class="math inline">\overrightarrow{u}(u_1,u_2,u_3)</span> et <span class="math inline">\overrightarrow{v}(v_1,v_2,v_3)</span> admet la représentation <strong>paramétrique</strong> suivante :</p>
+<p>Un plan <span class="math inline">\mathcal{P}</span> passant par un point <span class="math inline">A(x_0,y_0,z_0)</span> et dirigé par les vecteurs <span class="math inline">\overrightarrow{u}(u_1,u_2,u_3)</span> et <span class="math inline">\overrightarrow{v}(v_1,v_2,v_3)</span> admet la représentation <strong>paramétrique</strong> suivante :</p>
 <p><span class="math display">
 \mathcal{P} :
 \left\{
@@ -4641,7 +4640,7 @@ body:has(.encre-zone.plein) .encre-avertissements { top: auto; bottom: 86px; }  
   const cleCache = url => { const u = new URL(url); let p = u.pathname; if (p.endsWith("/")) p += "index.html"; return u.origin + p; };
   let preparation = false;
   // encadré de progression (en bas à gauche) : on voit que la préparation avance, ou ce qui l'a bloquée
-  const VERSION_TABLEAU = "07/12 à 15h58";                      // remplacée par la date de publication (publier.sh)
+  const VERSION_TABLEAU = "27/11 à 12h16";                      // remplacée par la date de publication (publier.sh)
   function progres(texte, part, etat) {
     let d = document.querySelector(".encre-hl-progres");
     if (!d) { d = document.createElement("div"); d.className = "encre-hl-progres"; d.innerHTML = '<button title="Masquer">✕</button><span></span><div class="barre"><i></i></div>';
