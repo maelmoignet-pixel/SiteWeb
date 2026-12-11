@@ -51,9 +51,22 @@ async function accueil() {
   const ouverts = l.filter(d => d.etat === "ouvert" && !d.fini), z = $("z"); $("bas").hidden = true; scrollTo(0, 0);
   if (ouverts.length === 1 && !accueil.vu) { accueil.vu = true; return ouvrir(ouverts[0]); } accueil.vu = true;
   z.replaceChildren(el("h1", { textContent: ouverts.length ? (ouverts.length > 1 ? ouverts.length + " questionnaires t'attendent" : "Un questionnaire t'attend") : "Rien à valider 👍" }));
+  if (accueil.stop) accueil.stop(); const cm = el("div", { className: "carte" }); z.append(cm); accueil.stop = maintenant(cm, ouverts.length);
   ouverts.forEach(d => z.append(el("div", { className: "carte" }, el("button", { className: "p", textContent: JSON.parse(d.json).titre, onclick: () => ouvrir(d) }))));
   const reste = l.filter(d => !ouverts.includes(d)).slice(0, 8); if (reste.length) z.append(el("h2", { textContent: "Déjà répondu" }));
   reste.forEach(d => z.append(el("div", { className: "carte" }, el("b", { textContent: JSON.parse(d.json).titre }), el("br"), el("span", { className: "d", textContent: d.etat === "ouvert" ? "Réponse enregistrée, traitée dès que le Chromebook est allumé." : d.message || "" }))));
+}
+/* Bouton « maintenant » : dépose une demande dans le compte ; le Chromebook la voit dans la minute et écrit ici où il en est. */
+function maintenant(cm, n0) {
+  const doc = base.collection("donnees").doc("mise-au-propre"), b = el("button", { className: "p", textContent: "Prépare mes feuilles maintenant" }), t = el("p", { className: "d", style: "margin:10px 0 0" }); let v = {};
+  cm.append(b, t);
+  const affiche = () => { const attend = (v.demande || 0) > (v.traite || 0), eteint = Date.now() - (v.vu || 0) > 7 * 6e4; b.disabled = attend || (v.travail && !eteint);
+    t.textContent = attend ? (eteint ? "Demande enregistrée. Le Chromebook a l'air éteint : elle partira dès qu'il sera allumé." : "Demande envoyée, ça démarre dans la minute…")
+      : v.travail && !eteint ? v.texte : (v.texte && Date.now() - (v.traite || 0) < 36e5 ? v.texte + " " : "") + (eteint ? "Le Chromebook a l'air éteint : allume-le pour que ça démarre." : "Sans attendre le mail du soir : toutes les séances terminées."); };
+  b.onclick = async () => { b.disabled = true; t.textContent = "Envoi…"; try { await Promise.race([doc.set({ demande: Date.now(), quoi: "maintenant" }, { merge: true }), new Promise((_, ko) => setTimeout(() => ko(new Error("réseau trop lent")), 15000))]); } catch (e) { b.disabled = false; t.textContent = "Pas envoyé (" + (e.code || e.message) + "). Réessaie."; } };
+  const u1 = doc.onSnapshot(d => { v = d.data() || {}; affiche(); }, e => { t.textContent = "État inconnu (" + e.code + ")"; }), h = setInterval(affiche, 30000);
+  const u2 = base.collection("questions").where("etat", "==", "ouvert").onSnapshot(q => { if (q.docs.filter(d => !d.data().fini).length > n0) accueil().catch(panne); }, () => {});
+  return () => { u1(); u2(); clearInterval(h); accueil.stop = null; };
 }
 const vides = () => Q.items.filter(q => q.id && q.choix && q.choix.length), faits = () => vides().filter(q => (R[q.id] && R[q.id].c || []).length).length;
 const etat = () => dire(faits() + " sur " + vides().length + " cochées");
@@ -66,8 +79,9 @@ function garder(plus) {                                  // copie sur l'appareil
 const change = () => { clearTimeout(minuteur); lire(); etat(); minuteur = setTimeout(() => garder({}).catch(() => dire("Pas encore envoyé : réseau absent", true)), 900); };
 
 function ouvrir(d) {
+  if (accueil.stop) accueil.stop();
   id = d.id; Q = JSON.parse(d.json); R = {}; try { R = JSON.parse(d.rep || localStorage.getItem("questions-" + id) || "{}"); } catch (e) {}
-  const z = $("z"); let n = 0; scrollTo(0, 0); z.replaceChildren(el("h1", { textContent: Q.titre }), el("p", { className: "intro", textContent: Q.intro || "" }));
+  const z = $("z"); let n = 0; scrollTo(0, 0); z.replaceChildren(el("button", { textContent: "← Toutes les feuilles", style: "margin-bottom:14px", onclick: () => accueil().catch(panne) }), el("h1", { textContent: Q.titre }), el("p", { className: "intro", textContent: Q.intro || "" }));
   for (const q of Q.items) {
     if (q.partie) { z.append(el("h2", { textContent: q.partie })); continue; }
     const b = el("section", { className: "q", id: "q-" + q.id }, el("h3", { textContent: ++n + ". " + q.t })); if (q.d) b.append(el("p", { className: "d", textContent: q.d }));
@@ -92,8 +106,8 @@ function moitie(im, a, b) {                              // petit écran : les d
 }
 async function finir(v) {
   clearTimeout(minuteur); document.querySelectorAll("footer button").forEach(b => b.disabled = true); dire("Envoi…");
-  try { await garder({ fini: true, bouton: v }); try { localStorage.removeItem("questions-" + id); } catch (e) {}
-    $("bas").hidden = true; scrollTo(0, 0); $("z").replaceChildren(el("h1", { textContent: "Merci !" }), el("p", { textContent: "Ta réponse est enregistrée. Elle est traitée dans le quart d'heure si le Chromebook est allumé, sinon dès qu'il le sera." }), el("div", { className: "carte" }, el("button", { textContent: "Voir les autres questionnaires", onclick: () => accueil().catch(panne) }))); }
+  try { await garder({ fini: true, bouton: v }); base.collection("donnees").doc("mise-au-propre").set({ demande: Date.now(), quoi: "reponse" }, { merge: true }).catch(() => {}); try { localStorage.removeItem("questions-" + id); } catch (e) {}
+    $("bas").hidden = true; scrollTo(0, 0); $("z").replaceChildren(el("h1", { textContent: "Merci !" }), el("p", { textContent: "Ta réponse est enregistrée. Elle est traitée tout de suite si le Chromebook est allumé, sinon dès qu'il le sera." }), el("div", { className: "carte" }, el("button", { textContent: "Voir les autres questionnaires", onclick: () => accueil().catch(panne) }))); }
   catch (e) { dire("Pas envoyé (" + (e.code || e.message) + "). Réessaie.", true); document.querySelectorAll("footer button").forEach(b => b.disabled = false); }
 }
 </script>
