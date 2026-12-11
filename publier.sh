@@ -16,6 +16,23 @@
 # =========================================================================
 set -euo pipefail
 cd "$(dirname "$0")"
+# Deux PC publient ce site : récupérer d'abord ce que l'autre a envoyé sur GitHub. Sans cela, ses pages disparaîtraient du
+# site en ligne (arrivé le 11/12/2026). En cas d'échec (pas de réseau, conflit), rien n'est publié.
+if [ "${1:-}" != "--essai" ]; then
+  git fetch -q origin main || { echo "⛔ ARRÊT : GitHub ne répond pas. Rien n'a été publié, réessayez plus tard."; exit 1; }
+  RETARD=$(git rev-list --count HEAD..origin/main)
+  if [ "$RETARD" -gt 0 ]; then
+    echo "→ L'autre PC a envoyé $RETARD changement(s) : je les récupère avant de publier."
+    if ! git pull -q --rebase --autostash origin main; then
+      git rebase --abort 2>/dev/null || true
+      echo "⛔ ARRÊT : les changements des deux PC touchent les mêmes lignes. Rien n'a été publié, rien n'est perdu."
+      echo "   Demandez à Claude : « fusionne les changements des deux PC »."
+      exit 1
+    fi
+    [ -z "$(git ls-files -u)" ] || { echo "⛔ ARRÊT : un fichier pas encore enregistré est en conflit (il est gardé dans « git stash »). Rien n'a été publié."; exit 1; }
+    exec ./publier.sh "$@"                                           # relancer : ce script a pu changer lui aussi
+  fi
+fi
 python3 verifier_scripts.py || exit 1                                # garde-fou : jamais de mode tableau cassé en ligne
 
 REF_FICHIER=".derniere-publication"
