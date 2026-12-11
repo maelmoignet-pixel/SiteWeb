@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2d4db0">
+<title>Mes questions</title>
+<!-- Questionnaires préparés pour le professeur (mise au propre des feuilles). Rien n'est écrit ici : tout vient de son compte, après connexion. -->
+<style>
+:root { --f: #f4f6fa; --c: #fff; --t: #1b2232; --g: #5d6679; --b: #2d4db0; --l: #dde2ec; --v: #eef2fd; }
+* { box-sizing: border-box; } [hidden] { display: none !important; }
+body { margin: 0; background: var(--f); color: var(--t); font: 17px/1.5 system-ui, -apple-system, "Noto Sans", sans-serif; padding: 22px max(14px, env(safe-area-inset-left)) calc(150px + env(safe-area-inset-bottom)); }
+main { max-width: 900px; margin: auto; } h1 { font-size: 25px; margin: 0 0 6px; } h2 { font-size: 20px; color: var(--b); margin: 34px 0 12px; } .intro, .d { color: var(--g); margin: 0 0 10px; }
+.q, form, .carte { background: var(--c); border: 1px solid var(--l); border-radius: 14px; padding: 16px 18px; margin: 0 0 14px; } .q h3 { margin: 0 0 6px; font-size: 18px; overflow-wrap: anywhere; }
+figure { margin: 10px 0; background: #fff; border: 1px solid var(--l); border-radius: 8px; padding: 6px; min-height: 60px; overflow: auto; } figure img { display: block; max-width: 100%; margin: auto; cursor: zoom-in; } figure.grand img { max-width: none; width: 1400px; cursor: zoom-out; }
+@media (max-width: 600px) { #bt { width: 100%; flex-wrap: nowrap !important; } #bt button { flex: 1 1 auto; padding: 8px 10px; font-size: 15px; } }
+label.o { display: flex; gap: 12px; align-items: flex-start; padding: 11px 12px; border: 1px solid var(--l); border-radius: 10px; margin: 7px 0; cursor: pointer; } label.o:has(input:checked) { background: var(--v); border-color: var(--b); }
+label.o input { width: 22px; height: 22px; margin: 1px 0 0; flex: none; accent-color: var(--b); } .k { color: #2b8a3e; font-size: 14px; font-weight: 600; margin-left: auto; white-space: nowrap; padding-top: 2px; }
+textarea, form input { width: 100%; font: inherit; border: 1px solid var(--l); border-radius: 10px; padding: 9px 12px; margin-top: 7px; resize: vertical; background: #fff; color: var(--t); }
+footer { position: fixed; inset: auto 0 0; background: var(--c); border-top: 1px solid var(--l); padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); } footer > div { max-width: 900px; margin: auto; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; } #s { margin-right: auto; color: var(--g); font-size: 15px; }
+button { font: 600 16px system-ui, sans-serif; border-radius: 10px; min-height: 46px; padding: 8px 16px; border: 1px solid var(--b); background: #fff; color: var(--b); cursor: pointer; } button.p { background: var(--b); color: #fff; } button:disabled { opacity: .5; } .carte button { display: block; width: 100%; text-align: left; }
+</style>
+</head>
+<body>
+<main><p id="att">Chargement…</p>
+<form id="co" hidden><p>Connecte-toi avec le compte du cahier de texte.</p><label>E-mail<input id="em" type="email" autocomplete="username" required></label><label>Mot de passe<input id="mdp" type="password" autocomplete="current-password" required></label><p id="err" style="color:#b3261e"></p><button class="p">Se connecter</button></form>
+<div id="z"></div></main>
+<footer id="bas" hidden><div><span id="s"></span><span id="bt" style="display:flex;gap:10px;flex-wrap:wrap"></span></div></footer>
+<script src="../ressources/firebase-app-compat.js"></script>
+<script src="../ressources/firebase-auth-compat.js"></script>
+<script src="../ressources/firebase-firestore-compat.js"></script>
+<script>
+firebase.initializeApp({ apiKey: "AIzaSyA1j_Z4QApF8OwtmK39GRc2qdJ_6krLoCw", authDomain: "cahier-de-texte-45228.firebaseapp.com", projectId: "cahier-de-texte-45228", appId: "1:658368948237:web:7973bbb9c69470ee104d44" });
+const db = firebase.firestore(); try { db.settings({ experimentalAutoDetectLongPolling: true, merge: true }); } catch (e) {}
+const $ = i => document.getElementById(i), el = (t, o = {}, ...c) => { const x = Object.assign(document.createElement(t), o); x.append(...c); return x; };
+let base = null, Q = null, R = {}, id = null, minuteur = 0, envoi = Promise.resolve();
+const dire = (t, rouge) => { $("s").textContent = t; $("s").style.color = rouge ? "#b3261e" : ""; };
+
+firebase.auth().onAuthStateChanged(async u => {
+  let uid = u && !u.isAnonymous ? u.uid : null;
+  if (u && u.isAnonymous) try { uid = (await db.collection("appareils").doc(u.uid).get()).data().uid; } catch (e) {}        // tableau connecté par QR code
+  $("att").hidden = true; $("co").hidden = !!uid; $("z").replaceChildren(); $("bas").hidden = true;
+  if (uid) { base = db.collection("utilisateurs").doc(uid); accueil().catch(panne); }
+});
+const panne = e => { $("z").replaceChildren(el("p", { textContent: "Impossible de lire les questions (" + (e.code || e.message) + "). Vérifie la connexion, puis recharge la page." })); };
+$("co").onsubmit = async e => { e.preventDefault(); $("err").textContent = ""; try { await firebase.auth().signInWithEmailAndPassword($("em").value.trim(), $("mdp").value); } catch (x) { $("err").textContent = "Connexion impossible (" + (x.code || x.message) + ")"; } };
+
+async function accueil() {
+  const l = (await base.collection("questions").get()).docs.map(d => Object.assign({ id: d.id }, d.data())).sort((a, b) => (b.t || 0) - (a.t || 0));
+  const ouverts = l.filter(d => d.etat === "ouvert" && !d.fini), z = $("z"); $("bas").hidden = true; scrollTo(0, 0);
+  if (ouverts.length === 1 && !accueil.vu) { accueil.vu = true; return ouvrir(ouverts[0]); } accueil.vu = true;
+  z.replaceChildren(el("h1", { textContent: ouverts.length ? (ouverts.length > 1 ? ouverts.length + " questionnaires t'attendent" : "Un questionnaire t'attend") : "Rien à valider 👍" }));
+  ouverts.forEach(d => z.append(el("div", { className: "carte" }, el("button", { className: "p", textContent: JSON.parse(d.json).titre, onclick: () => ouvrir(d) }))));
+  const reste = l.filter(d => !ouverts.includes(d)).slice(0, 8); if (reste.length) z.append(el("h2", { textContent: "Déjà répondu" }));
+  reste.forEach(d => z.append(el("div", { className: "carte" }, el("b", { textContent: JSON.parse(d.json).titre }), el("br"), el("span", { className: "d", textContent: d.etat === "ouvert" ? "Réponse enregistrée, traitée dès que le Chromebook est allumé." : d.message || "" }))));
+}
+const vides = () => Q.items.filter(q => q.id && q.choix && q.choix.length), faits = () => vides().filter(q => (R[q.id] && R[q.id].c || []).length).length;
+const etat = () => dire(faits() + " sur " + vides().length + " cochées");
+function lire() { R = {}; Q.items.filter(q => q.id).forEach(q => { const b = $("q-" + q.id); R[q.id] = { c: [...b.querySelectorAll("input:checked")].map(i => i.value), p: b.querySelector("textarea").value.trim() }; }); }
+function garder(plus) {                                  // copie sur l'appareil tout de suite, puis dans le compte
+  lire(); try { localStorage.setItem("questions-" + id, JSON.stringify(R)); } catch (e) {}
+  const cible = base.collection("questions").doc(id), d = Object.assign({ rep: JSON.stringify(R), tr: Date.now() }, plus);
+  return envoi = envoi.catch(() => {}).then(() => Promise.race([cible.update(d), new Promise((_, ko) => setTimeout(() => ko(new Error("réseau trop lent")), 20000))]));
+}
+const change = () => { clearTimeout(minuteur); lire(); etat(); minuteur = setTimeout(() => garder({}).catch(() => dire("Pas encore envoyé : réseau absent", true)), 900); };
+
+function ouvrir(d) {
+  id = d.id; Q = JSON.parse(d.json); R = {}; try { R = JSON.parse(d.rep || localStorage.getItem("questions-" + id) || "{}"); } catch (e) {}
+  const z = $("z"); let n = 0; scrollTo(0, 0); z.replaceChildren(el("h1", { textContent: Q.titre }), el("p", { className: "intro", textContent: Q.intro || "" }));
+  for (const q of Q.items) {
+    if (q.partie) { z.append(el("h2", { textContent: q.partie })); continue; }
+    const b = el("section", { className: "q", id: "q-" + q.id }, el("h3", { textContent: ++n + ". " + q.t })); if (q.d) b.append(el("p", { className: "d", textContent: q.d }));
+    for (const i of q.img || []) { const f = el("figure", {}, el("span", { className: "d", textContent: "Image en cours de chargement…" })); b.append(f); image(i, f); }
+    for (const c of q.choix || []) { const i = el("input", { type: q.multi ? "checkbox" : "radio", name: q.id, value: c[0], checked: (R[q.id] && R[q.id].c || []).includes(c[0]), onchange: change }), l = el("label", { className: "o" }, i, el("span", { textContent: c[1] }));
+      if (c[2]) l.append(el("span", { className: "k", textContent: "mon conseil" })); b.append(l); }
+    const a = el("textarea", { rows: 1, placeholder: q.aide || "Précision (facultatif)", value: R[q.id] && R[q.id].p || "", oninput: change }); a.setAttribute("aria-label", "Précision : " + q.t); b.append(a); z.append(b);
+  }
+  $("bt").replaceChildren(...Q.boutons.map(([v, t, p]) => el("button", { className: p ? "p" : "", textContent: t, onclick: () => finir(v) }))); $("bas").hidden = false; etat();
+}
+async function image(nom, f) {
+  try { const x = (await base.collection("questions-images").doc(nom).get()).data(); let s = x.d; for (let i = 1; i < (x.n || 1); i++) s += (await base.collection("questions-images").doc(nom + "~" + i).get()).data().d;
+    if (!/^data:image\/(jpeg|png);base64,/.test(s)) throw 0; const im = el("img", { src: s, alt: "Ton écriture à gauche, au propre à droite", onclick: () => f.classList.toggle("grand") }); f.replaceChildren(im);
+    if (innerWidth < 700) { await im.decode(); if (im.naturalWidth === 1400) f.replaceChildren(moitie(im, 0, 812), moitie(im, 812, 1400)); } }
+  catch (e) { f.replaceChildren(el("button", { textContent: "Image non chargée : réessayer", onclick: () => image(nom, f) })); }
+}
+function moitie(im, a, b) {                              // petit écran : les deux moitiés l'une sous l'autre, sans le blanc du bas
+  const c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true }); c.width = b - a; c.height = im.naturalHeight; g.drawImage(im, -a, 0);
+  const d = g.getImageData(0, 0, c.width, c.height).data; let h = c.height; const vide = y => { for (let x = 8; x < c.width - 8; x += 2) if (d[(y * c.width + x) * 4] < 200) return false; return true; }; h -= 4; while (h > 60 && vide(h - 1)) h--;
+  c.height = Math.min(im.naturalHeight, h + 14); g.drawImage(im, -a, 0); c.style.cssText = "display:block;width:100%;margin:0 0 8px"; c.setAttribute("role", "img"); c.setAttribute("aria-label", a ? "Au propre" : "Ton écriture");
+  c.onclick = () => { c.style.width = c.style.width === "100%" ? c.width * 1.1 + "px" : "100%"; }; return c;
+}
+async function finir(v) {
+  clearTimeout(minuteur); document.querySelectorAll("footer button").forEach(b => b.disabled = true); dire("Envoi…");
+  try { await garder({ fini: true, bouton: v }); try { localStorage.removeItem("questions-" + id); } catch (e) {}
+    $("bas").hidden = true; scrollTo(0, 0); $("z").replaceChildren(el("h1", { textContent: "Merci !" }), el("p", { textContent: "Ta réponse est enregistrée. Elle est traitée dans le quart d'heure si le Chromebook est allumé, sinon dès qu'il le sera." }), el("div", { className: "carte" }, el("button", { textContent: "Voir les autres questionnaires", onclick: () => accueil().catch(panne) }))); }
+  catch (e) { dire("Pas envoyé (" + (e.code || e.message) + "). Réessaie.", true); document.querySelectorAll("footer button").forEach(b => b.disabled = false); }
+}
+</script>
+</body>
+</html>
