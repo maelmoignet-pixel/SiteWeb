@@ -95,6 +95,8 @@ function maintenant(cm, n0) {
   const u2 = base.collection("questions").where("etat", "==", "ouvert").onSnapshot(q => { if (q.docs.filter(d => !d.data().fini).length > n0) accueil().catch(panne); }, () => {});
   return () => { u1(); u2(); clearInterval(h); accueil.stop = null; };
 }
+const vides = () => Q.items.filter(q => q.id && q.choix && q.choix.length), faits = () => vides().filter(q => (R[q.id] && R[q.id].c || []).length).length;
+const etat = () => dire(faits() + " sur " + vides().length + " cochées");
 function lire() { R = {}; Q.items.filter(q => q.id).forEach(q => { const b = $("q-" + q.id); R[q.id] = { c: [...b.querySelectorAll("input:checked")].map(i => i.value), p: b.querySelector("textarea").value.trim() }; }); }
 function garder(plus) {                                  // copie sur l'appareil tout de suite, puis dans le compte
   lire(); try { localStorage.setItem("questions-" + id, JSON.stringify(R)); } catch (e) {}
