@@ -54,22 +54,47 @@ async function accueil() {
   if (accueil.stop) accueil.stop(); const cm = el("div", { className: "carte" }); z.append(cm); accueil.stop = maintenant(cm, ouverts.length);
   ouverts.forEach(d => z.append(el("div", { className: "carte" }, el("button", { className: "p", textContent: JSON.parse(d.json).titre, onclick: () => ouvrir(d) }))));
   const reste = l.filter(d => !ouverts.includes(d)).slice(0, 8); if (reste.length) z.append(el("h2", { textContent: "Déjà répondu" }));
-  reste.forEach(d => z.append(el("div", { className: "carte" }, el("b", { textContent: JSON.parse(d.json).titre }), el("br"), el("span", { className: "d", textContent: d.etat === "ouvert" ? "Réponse enregistrée, traitée dès que le Chromebook est allumé." : d.message || "" }))));
+  reste.forEach(d => z.append(el("div", { className: "carte" }, el("b", { textContent: JSON.parse(d.json).titre }), el("br"), el("span", { className: "d", textContent: d.etat === "ouvert" ? "Réponse enregistrée : GitHub la traite dans les minutes qui viennent." : d.message || "" }))));
 }
-/* Bouton « maintenant » : dépose une demande dans le compte ; le Chromebook la voit dans la minute et écrit ici où il en est. */
+/* Le travail se fait sur une machine GitHub (dépôt privé sources-cours), quel que soit l'appareil allumé : la page enregistre la demande
+   dans le compte, puis dépose un petit fichier dans le dépôt, ce qui lance GitHub tout de suite. Clé : celle de l'outil de gestion en ligne
+   (même site, même mémoire de l'appareil). Sans clé, la demande attend le prochain passage automatique. GitHub écrit ici où il en est. */
+const DEPOT = "https://api.github.com/repos/maelmoignet-pixel/sources-cours", PASSAGES = "12 h 45, 16 h 15, 17 h 15, 18 h, 19 h 30 ou 21 h 30";
+const cle = () => { try { return localStorage.getItem("gestion-jeton") || ""; } catch (e) { return ""; } };
+async function reveiller(quoi) {                         // → "ok", "sans-cle" ou un message d'erreur
+  if (!cle()) return "sans-cle";
+  try {
+    const corps = btoa(JSON.stringify({ quoi, t: Date.now() })), r = await fetch(DEPOT + "/contents/Outils/mise-au-propre/demandes/" + quoi[0] + Date.now().toString(36) + ".json", { method: "PUT",
+      headers: { Authorization: "Bearer " + cle(), Accept: "application/vnd.github+json" }, body: JSON.stringify({ message: "page des questions : mise au propre (" + quoi + ")", content: corps, branch: "main" }) });
+    if (r.status === 401) { try { localStorage.removeItem("gestion-jeton"); } catch (e) {} return "la clé GitHub a été refusée (expirée ?) : saisis-la de nouveau"; }
+    return r.ok ? "ok" : "GitHub " + r.status;
+  } catch (e) { return e.message; }
+}
+const apresReveil = r => r === "ok" ? "C'est envoyé à GitHub : ça démarre d'ici une à deux minutes."
+  : (r === "sans-cle" ? "Enregistré. Sans clé GitHub sur cet appareil, ça partira au prochain passage automatique (" + PASSAGES + ")."
+  : "Enregistré, mais GitHub n'a pas été prévenu (" + r + ") : ça partira au prochain passage automatique (" + PASSAGES + ").");
+function formCle(cm, apres) {
+  const i = el("input", { type: "password", placeholder: "github_pat_…", autocomplete: "off" }), m = el("p", { className: "d" }), f = el("form", {},
+    el("p", { className: "d", textContent: "Pour que ça parte tout de suite depuis cet appareil : colle la clé GitHub de l'outil de gestion en ligne (une seule fois, elle reste sur l'appareil)." }), i,
+    el("button", { className: "p", textContent: "Enregistrer la clé", style: "margin-top:10px" }), m);
+  f.onsubmit = async e => { e.preventDefault(); m.textContent = "Vérification…";
+    try { const r = await fetch(DEPOT, { headers: { Authorization: "Bearer " + i.value.trim(), Accept: "application/vnd.github+json" } }); if (!r.ok) throw new Error("GitHub " + r.status);
+      localStorage.setItem("gestion-jeton", i.value.trim()); f.remove(); apres(); } catch (x) { m.textContent = "Clé refusée (" + x.message + ")."; } };
+  cm.append(f);
+}
 function maintenant(cm, n0) {
-  const doc = base.collection("donnees").doc("mise-au-propre"), b = el("button", { className: "p", textContent: "Prépare mes feuilles maintenant" }), t = el("p", { className: "d", style: "margin:10px 0 0" }); let v = {};
-  cm.append(b, t);
-  const affiche = () => { const attend = (v.demande || 0) > (v.traite || 0), eteint = Date.now() - (v.vu || 0) > 7 * 6e4; b.disabled = attend || (v.travail && !eteint);
-    t.textContent = attend ? (eteint ? "Demande enregistrée. Le Chromebook a l'air éteint : elle partira dès qu'il sera allumé." : "Demande envoyée, ça démarre dans la minute…")
-      : v.travail && !eteint ? v.texte : (v.texte && Date.now() - (v.traite || 0) < 36e5 ? v.texte + " " : "") + (eteint ? "Le Chromebook a l'air éteint : allume-le pour que ça démarre." : "Sans attendre le mail du soir : toutes les séances terminées."); };
-  b.onclick = async () => { b.disabled = true; t.textContent = "Envoi…"; try { await Promise.race([doc.set({ demande: Date.now(), quoi: "maintenant" }, { merge: true }), new Promise((_, ko) => setTimeout(() => ko(new Error("réseau trop lent")), 15000))]); } catch (e) { b.disabled = false; t.textContent = "Pas envoyé (" + (e.code || e.message) + "). Réessaie."; } };
+  const doc = base.collection("donnees").doc("mise-au-propre"), b = el("button", { className: "p", textContent: "Prépare mes feuilles maintenant" }), t = el("p", { className: "d", style: "margin:10px 0 0" }); let v = {}, reveil = "";
+  cm.append(b, t); const ajoutCle = () => { if (!cle() && !cm.querySelector("form")) formCle(cm, () => { if ((v.demande || 0) > (v.traite || 0)) reveiller("maintenant").then(r => { reveil = r; affiche(); }); affiche(); }); }; ajoutCle();
+  const affiche = () => { const attend = (v.demande || 0) > (v.traite || 0), occupe = v.travail && Date.now() - (v.vu || 0) < 25 * 6e4; b.disabled = attend || occupe;
+    t.textContent = attend ? (Date.now() - v.demande > 12 * 6e4 ? "GitHub n'a pas encore commencé (il est parfois lent). La demande reste enregistrée : au plus tard au prochain passage automatique (" + PASSAGES + ")." : reveil ? apresReveil(reveil) : "Demande enregistrée, GitHub va s'en occuper.")
+      : occupe ? v.texte : (v.texte && Date.now() - (v.traite || 0) < 36e5 ? v.texte + " " : "") + "Sans attendre le mail du soir : toutes les séances terminées. Marche depuis n'importe quel appareil, même si les autres sont éteints."; };
+  b.onclick = async () => { b.disabled = true; t.textContent = "Envoi…";
+    try { await Promise.race([doc.set({ demande: Date.now(), quoi: "maintenant" }, { merge: true }), new Promise((_, ko) => setTimeout(() => ko(new Error("réseau trop lent")), 15000))]); reveil = await reveiller("maintenant"); affiche(); if (!cle()) ajoutCle(); }
+    catch (e) { b.disabled = false; t.textContent = "Pas envoyé (" + (e.code || e.message) + "). Réessaie."; } };
   const u1 = doc.onSnapshot(d => { v = d.data() || {}; affiche(); }, e => { t.textContent = "État inconnu (" + e.code + ")"; }), h = setInterval(affiche, 30000);
   const u2 = base.collection("questions").where("etat", "==", "ouvert").onSnapshot(q => { if (q.docs.filter(d => !d.data().fini).length > n0) accueil().catch(panne); }, () => {});
   return () => { u1(); u2(); clearInterval(h); accueil.stop = null; };
 }
-const vides = () => Q.items.filter(q => q.id && q.choix && q.choix.length), faits = () => vides().filter(q => (R[q.id] && R[q.id].c || []).length).length;
-const etat = () => dire(faits() + " sur " + vides().length + " cochées");
 function lire() { R = {}; Q.items.filter(q => q.id).forEach(q => { const b = $("q-" + q.id); R[q.id] = { c: [...b.querySelectorAll("input:checked")].map(i => i.value), p: b.querySelector("textarea").value.trim() }; }); }
 function garder(plus) {                                  // copie sur l'appareil tout de suite, puis dans le compte
   lire(); try { localStorage.setItem("questions-" + id, JSON.stringify(R)); } catch (e) {}
@@ -106,8 +131,9 @@ function moitie(im, a, b) {                              // petit écran : les d
 }
 async function finir(v) {
   clearTimeout(minuteur); document.querySelectorAll("footer button").forEach(b => b.disabled = true); dire("Envoi…");
-  try { await garder({ fini: true, bouton: v }); base.collection("donnees").doc("mise-au-propre").set({ demande: Date.now(), quoi: "reponse" }, { merge: true }).catch(() => {}); try { localStorage.removeItem("questions-" + id); } catch (e) {}
-    $("bas").hidden = true; scrollTo(0, 0); $("z").replaceChildren(el("h1", { textContent: "Merci !" }), el("p", { textContent: "Ta réponse est enregistrée. Elle est traitée tout de suite si le Chromebook est allumé, sinon dès qu'il le sera." }), el("div", { className: "carte" }, el("button", { textContent: "Voir les autres questionnaires", onclick: () => accueil().catch(panne) }))); }
+  try { await garder({ fini: true, bouton: v }); try { localStorage.removeItem("questions-" + id); } catch (e) {}
+    let r = "sans-cle"; try { await base.collection("donnees").doc("mise-au-propre").set({ demande: Date.now(), quoi: "reponse" }, { merge: true }); r = await reveiller("reponse"); } catch (e) {}
+    $("bas").hidden = true; scrollTo(0, 0); $("z").replaceChildren(el("h1", { textContent: "Merci !" }), el("p", { textContent: "Ta réponse est enregistrée. " + apresReveil(r) }), el("div", { className: "carte" }, el("button", { textContent: "Voir les autres questionnaires", onclick: () => accueil().catch(panne) }))); }
   catch (e) { dire("Pas envoyé (" + (e.code || e.message) + "). Réessaie.", true); document.querySelectorAll("footer button").forEach(b => b.disabled = false); }
 }
 </script>
