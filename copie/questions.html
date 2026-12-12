@@ -59,7 +59,7 @@ async function accueil() {
 /* Le travail se fait sur une machine GitHub (dépôt privé sources-cours), quel que soit l'appareil allumé : la page enregistre la demande
    dans le compte, puis dépose un petit fichier dans le dépôt, ce qui lance GitHub tout de suite. Clé : celle de l'outil de gestion en ligne
    (même site, même mémoire de l'appareil). Sans clé, la demande attend le prochain passage automatique. GitHub écrit ici où il en est. */
-const DEPOT = "https://api.github.com/repos/maelmoignet-pixel/sources-cours", PASSAGES = "12 h 45, 16 h 15, 17 h 15, 18 h, 19 h 30 ou 21 h 30";
+const DEPOT = "https://api.github.com/repos/maelmoignet-pixel/sources-cours", PASSAGES = "le soir en semaine : 18 h, 19 h 30 ou 21 h 30";
 const cle = () => { try { return localStorage.getItem("gestion-jeton") || ""; } catch (e) { return ""; } };
 async function reveiller(quoi) {                         // → "ok", "sans-cle" ou un message d'erreur
   if (!cle()) return "sans-cle";
