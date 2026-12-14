@@ -14,7 +14,11 @@ body { margin: 0; background: var(--f); color: var(--t); font: 17px/1.5 system-u
 main { max-width: 900px; margin: auto; } h1 { font-size: 25px; margin: 0 0 6px; } h2 { font-size: 20px; color: var(--b); margin: 34px 0 12px; } .intro, .d { color: var(--g); margin: 0 0 10px; }
 .q, form, .carte { background: var(--c); border: 1px solid var(--l); border-radius: 14px; padding: 16px 18px; margin: 0 0 14px; } .q h3 { margin: 0 0 6px; font-size: 18px; overflow-wrap: anywhere; }
 figure { margin: 10px 0; background: #fff; border: 1px solid var(--l); border-radius: 8px; padding: 6px; min-height: 60px; overflow: auto; } figure img { display: block; max-width: 100%; margin: auto; cursor: zoom-in; } figure.grand img { max-width: none; width: 1400px; cursor: zoom-out; }
-@media (max-width: 600px) { #bt { width: 100%; flex-wrap: nowrap !important; } #bt button { flex: 1 1 auto; padding: 8px 10px; font-size: 15px; } }
+.deux { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 12px; } .deux figure { margin: 0; padding: 0; } .deux figcaption { font-size: 14px; font-weight: 600; padding: 5px 10px; color: #fff; background: #5d6679; } .deux figure + figure figcaption { background: #1f7a37; }
+.deux img { max-width: calc(100% - 20px); margin: 10px; } .deux.grand { grid-template-columns: minmax(0, 1fr); } .deux.grand img { width: 1300px; max-width: none; cursor: zoom-out; } .deux .d { padding: 10px; }
+.duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 6px 0; } .duo button { text-align: left; overflow-wrap: anywhere; } .duo small { display: block; font-weight: 500; font-size: 14px; } .duo b { font-size: 18px; } button[aria-pressed=true] { background: var(--b); color: #fff; }
+button.lien { border: 0; padding: 6px 0; text-decoration: underline; background: none; } .q h4 { margin: 14px 0 0; font-size: 16px; } #s { flex: 1 1 260px; } .mo { margin-top: 10px; } .mo p { margin: 8px 0 0; }
+@media (max-width: 600px) { .deux { grid-template-columns: minmax(0, 1fr); } #bt { width: 100%; flex-wrap: nowrap !important; } #bt button { flex: 1 1 auto; padding: 8px 10px; font-size: 15px; } }
 label.o { display: flex; gap: 12px; align-items: flex-start; padding: 11px 12px; border: 1px solid var(--l); border-radius: 10px; margin: 7px 0; cursor: pointer; } label.o:has(input:checked) { background: var(--v); border-color: var(--b); }
 label.o input { width: 22px; height: 22px; margin: 1px 0 0; flex: none; accent-color: var(--b); } .k { color: #2b8a3e; font-size: 14px; font-weight: 600; margin-left: auto; white-space: nowrap; padding-top: 2px; }
 textarea, form input { width: 100%; font: inherit; border: 1px solid var(--l); border-radius: 10px; padding: 9px 12px; margin-top: 7px; resize: vertical; background: #fff; color: var(--t); }
@@ -54,7 +58,25 @@ async function accueil() {
   if (accueil.stop) accueil.stop(); const cm = el("div", { className: "carte" }); z.append(cm); accueil.stop = maintenant(cm, ouverts.length);
   ouverts.forEach(d => z.append(el("div", { className: "carte" }, el("button", { className: "p", textContent: JSON.parse(d.json).titre, onclick: () => ouvrir(d) }))));
   const reste = l.filter(d => !ouverts.includes(d)).slice(0, 8); if (reste.length) z.append(el("h2", { textContent: "Déjà répondu" }));
-  reste.forEach(d => z.append(el("div", { className: "carte" }, el("b", { textContent: JSON.parse(d.json).titre }), el("br"), el("span", { className: "d", textContent: d.etat === "ouvert" ? "Réponse enregistrée : GitHub la traite dans les minutes qui viennent." : d.message || "" }))));
+  reste.forEach(d => { const c = el("div", { className: "carte" }, el("b", { textContent: JSON.parse(d.json).titre }), el("br"), el("span", { className: "d", textContent: d.etat === "ouvert" ? "Réponse enregistrée : GitHub la traite dans les minutes qui viennent." : d.message || "" })); z.append(c);
+    if (d.attend || /^Validé\. Publication/.test(d.message || "")) attendMoodle(d).then(oui => { if (oui) c.append(boutonMoodle(d.id)); }).catch(() => {}); });
+}
+/* « Mettre sur Moodle maintenant » : l'appui est noté dans le compte (donnees/mise-au-propre, moodle: { feuille: heure }), puis GitHub est réveillé.
+   Il publie la séance si elle n'y est pas encore, avec les feuilles au propre déjà validées (propre.py, moodle_maintenant), et écrit mt et message dans la question. */
+async function attendMoodle(d) {                         // cours : inutile si la séance est arrivée sur Moodle entre-temps (passage du soir)
+  const q = JSON.parse(d.json); if (q.quoi !== "cours") return true;
+  const m = (await base.collection("donnees").doc("moodle").get()).data() || {}, x = JSON.parse(m.json || "{}")[q.sea]; return !(x && x.etat === "publie");
+}
+function boutonMoodle(i) {
+  const b = el("button", { className: "p", textContent: "Mettre sur Moodle maintenant" }), t = el("p", { className: "d" }), z = el("div", { className: "mo" }, b, t); let h = 0, reveil = "";
+  t.setAttribute("aria-live", "polite"); t.textContent = "Publie la séance et ses feuilles déjà validées. Sinon, ça part ce soir tout seul.";
+  const suivre = () => { const fin = base.collection("questions").doc(i).onSnapshot(d => { const v = d.data() || {}; if ((v.mt || 0) >= h) { t.textContent = v.message || "C'est fait."; b.hidden = !v.attend; b.disabled = false; fin(); } }, () => {}); };
+  base.collection("donnees").doc("mise-au-propre").get().then(d => { const x = ((d.data() || {}).moodle || {})[i] || 0; if (!h && Date.now() - x < 20 * 6e4) { h = x; b.disabled = true; t.textContent = "Déjà demandé : compte 5 à 10 minutes."; suivre(); } }).catch(() => {});
+  b.onclick = async () => { b.disabled = true; t.textContent = "Envoi…"; h = Date.now();
+    try { await Promise.race([base.collection("donnees").doc("mise-au-propre").set({ demande: h, quoi: "moodle", moodle: { [i]: h } }, { merge: true }), new Promise((_, ko) => setTimeout(() => ko(new Error("réseau trop lent")), 15000))]);
+      reveil = await reveiller("moodle"); t.textContent = reveil === "ok" ? "C'est parti : compte 5 à 10 minutes. Tu peux fermer la page." : apresReveil(reveil); suivre(); }
+    catch (e) { h = 0; b.disabled = false; t.textContent = "Pas envoyé (" + (e.code || e.message) + "). Réessaie."; } };
+  return z;
 }
 /* Le travail se fait sur une machine GitHub (dépôt privé sources-cours), quel que soit l'appareil allumé : la page enregistre la demande
    dans le compte, puis dépose un petit fichier dans le dépôt, ce qui lance GitHub tout de suite. Clé : celle de l'outil de gestion en ligne
@@ -96,8 +118,17 @@ function maintenant(cm, n0) {
   return () => { u1(); u2(); clearInterval(h); accueil.stop = null; };
 }
 const vides = () => Q.items.filter(q => q.id && q.choix && q.choix.length), faits = () => vides().filter(q => (R[q.id] && R[q.id].c || []).length).length;
-const etat = () => dire(faits() + " sur " + vides().length + " cochées");
-function lire() { R = {}; Q.items.filter(q => q.id).forEach(q => { const b = $("q-" + q.id); R[q.id] = { c: [...b.querySelectorAll("input:checked")].map(i => i.value), p: b.querySelector("textarea").value.trim() }; }); }
+const fiches = () => Q.items.filter(q => q.feuille), rep = i => R[i] || (R[i] = { c: [], p: "" }), val = i => rep(i).c[0];
+const aCorriger = () => fiches().filter(q => val(q.id) === "corriger" || q.verif.some(v => val(v.id) === "corrige"));
+const revoir = () => aCorriger().length || Q.items.some(q => /^a/.test(q.id || "") && ((R[q.id] || {}).p || val(q.id) === "ajouter"));      // corrigé puis remontré : rien n'est publié avant
+function etat() {                                         // une phrase : ce qui va se passer en validant
+  if (!fiches().length) return dire(faits() + " sur " + vides().length + " cochées");
+  const main = fiches().filter(q => val(q.id) === "tel").length, n = fiches().length - main, cor = fiches().filter(q => val(q.id) !== "tel").flatMap(q => q.cor), oui = cor.filter(c => val(c.id) !== "non").length, s = k => k > 1 ? "s" : "", p = $("bt").querySelector(".p");
+  const b = revoir(); if (p) p.textContent = b ? "Envoyer mes remarques" : "Valider et publier";
+  dire(b ? "Je corrige, puis je te remontre la feuille. Rien n'est publié avant."
+    : "Sera publié : " + [n && n + (Q.quoi === "cours" ? " passage" : " exercice") + s(n) + " au propre", oui && oui + " correction" + s(oui) + " gardée" + s(oui), cor.length - oui && (cor.length - oui) + " refusée" + s(cor.length - oui) + " (ton texte est remis)", main && main + " en manuscrit"].filter(Boolean).join(", ") + ".");
+}
+function lire() { const R0 = R; R = {}; fiches().forEach(q => [q, ...q.cor, ...q.verif].forEach(x => { if (R0[x.id]) R[x.id] = R0[x.id]; })); Q.items.filter(q => q.id && !q.feuille).forEach(q => { const b = $("q-" + q.id); R[q.id] = { c: [...b.querySelectorAll("input:checked")].map(i => i.value), p: b.querySelector("textarea").value.trim() }; }); }
 function garder(plus) {                                  // copie sur l'appareil tout de suite, puis dans le compte
   lire(); try { localStorage.setItem("questions-" + id, JSON.stringify(R)); } catch (e) {}
   const cible = base.collection("questions").doc(id), d = Object.assign({ rep: JSON.stringify(R), tr: Date.now() }, plus);
@@ -105,12 +136,47 @@ function garder(plus) {                                  // copie sur l'appareil
 }
 const change = () => { clearTimeout(minuteur); lire(); etat(); minuteur = setTimeout(() => garder({}).catch(() => dire("Pas encore envoyé : réseau absent", true)), 900); };
 
+/* Une feuille : ton écriture à gauche, ce qui sera publié à droite. Choix de Maël (14/12) : pas de question sur l'image, seulement « ton texte » ou « ma correction », et l'image suit. */
+function fiche(q) {
+  const i = q.id, b = el("section", { className: "q", id: "q-" + i }), g = el("div", { className: "deux" }), bas = el("div"); let montre = "";
+  if (!val(i)) rep(i).c = ["ok"]; q.cor.forEach(c => { if (!val(c.id)) rep(c.id).c = ["oui"]; }); q.verif.forEach(v => { if (!val(v.id)) rep(v.id).c = ["rien"]; });
+  const cadre = t => { const z = el("div"); return [el("figure", {}, el("figcaption", { textContent: t }), z), z]; }, [f1, z1] = cadre("Ton écriture"), [f2, z2] = cadre("Au propre : ce qui sera publié");
+  g.append(f1, f2); b.append(el("h3", { textContent: q.t }), g, bas);
+  const poser = async (z, nom, alt) => { z.dataset.n = nom; if (!IMAGES[nom]) z.replaceChildren(el("span", { className: "d", textContent: "Image en cours de chargement…" }));
+    try { const s = await charger(nom); if (z.dataset.n === nom) z.replaceChildren(el("img", { src: s, alt, onclick: () => g.classList.toggle("grand") })); }
+    catch (e) { if (z.dataset.n === nom) z.replaceChildren(el("button", { textContent: "Image non chargée : réessayer", onclick: () => poser(z, nom, alt) })); } };
+  const droite = () => val(i) === "tel" ? q.main : q.propre[q.cor.map(c => val(c.id) === "non" ? "n" : "o").join("")];
+  const choisir = (id, v) => { rep(id).c = [v]; dessiner(); change(); };
+  const bouton = (id, v, titre, texte) => { const x = el("button", { id: "b-" + id + "-" + v, onclick: () => choisir(id, v) }, el("small", { textContent: titre }), el("b", { textContent: texte })); x.setAttribute("aria-pressed", val(id) === v); return x; };
+  const radio = (v, t) => el("label", { className: "o" }, el("input", { type: "radio", name: i, id: "b-" + i + "-" + v, checked: val(i) === v, onchange: () => choisir(i, v) }), el("span", { textContent: t }));
+  function dessiner() {
+    const f = document.activeElement && document.activeElement.id, souci = val(i) !== "ok" || b.dataset.souci; if (montre !== droite()) poser(z2, montre = droite(), "Version au propre");
+    bas.replaceChildren();
+    if (val(i) !== "tel") { q.cor.forEach(c => bas.append(el("h4", { textContent: "Correction " + c.n + " (en jaune)" }), el("div", { className: "duo" }, bouton(c.id, "non", "Ce que tu as écrit", c.avant || "(rien)"), bouton(c.id, "oui", "Ma correction", c.apres)), el("p", { className: "d", textContent: c.d })));
+      q.verif.forEach(v => { bas.append(el("h4", { textContent: "À vérifier" }), el("p", { className: "d", textContent: v.d })); if (v.corrige) bas.append(el("div", { className: "duo" }, bouton(v.id, "rien", "Ton texte", "Ne change rien"), bouton(v.id, "corrige", "Ma proposition", "Corrige-le"))); });
+      if (!q.cor.length && !q.verif.length) bas.append(el("h4", { textContent: "Aucune correction, rien à répondre" })); }
+    if (!souci) { bas.append(el("button", { className: "lien", id: "b-" + i + "-souci", textContent: "Autre chose ne va pas", onclick: () => { b.dataset.souci = 1; dessiner(); } })); }
+    else { bas.append(radio("corriger", "Change quelque chose"));
+      if (val(i) === "corriger") { const a = el("textarea", { rows: 2, id: "t-" + i, placeholder: "Écris ce qu'il faut changer", value: rep(i).p, oninput: () => { rep(i).p = a.value.trim(); change(); } }); a.setAttribute("aria-label", "Ce qu'il faut changer : " + q.t); bas.append(a); } else rep(i).p = "";
+      bas.append(radio("tel", "Garde mon écriture manuscrite"), el("button", { className: "lien", textContent: "Finalement, tout va bien", onclick: () => { delete b.dataset.souci; rep(i).p = ""; choisir(i, "ok"); } })); }
+    if (f && $(f)) $(f).focus({ preventScroll: true });
+  }
+  poser(z1, q.main, "Ton écriture"); dessiner(); return b;
+}
+const IMAGES = {};
+async function charger(nom) {
+  if (IMAGES[nom]) return IMAGES[nom];
+  const c = base.collection("questions-images"), x = (await c.doc(nom).get()).data(); let s = x.d; for (let i = 1; i < (x.n || 1); i++) s += (await c.doc(nom + "~" + i).get()).data().d;
+  if (!/^data:image\/(jpeg|png);base64,/.test(s)) throw new Error("image"); return IMAGES[nom] = s;
+}
+
 function ouvrir(d) {
   if (accueil.stop) accueil.stop();
   id = d.id; Q = JSON.parse(d.json); R = {}; try { R = JSON.parse(d.rep || localStorage.getItem("questions-" + id) || "{}"); } catch (e) {}
   const z = $("z"); let n = 0; scrollTo(0, 0); z.replaceChildren(el("button", { textContent: "← Toutes les feuilles", style: "margin-bottom:14px", onclick: () => accueil().catch(panne) }), el("h1", { textContent: Q.titre }), el("p", { className: "intro", textContent: Q.intro || "" }));
   for (const q of Q.items) {
     if (q.partie) { z.append(el("h2", { textContent: q.partie })); continue; }
+    if (q.feuille) { z.append(fiche(q)); continue; }
     const b = el("section", { className: "q", id: "q-" + q.id }, el("h3", { textContent: ++n + ". " + q.t })); if (q.d) b.append(el("p", { className: "d", textContent: q.d }));
     for (const i of q.img || []) { const f = el("figure", {}, el("span", { className: "d", textContent: "Image en cours de chargement…" })); b.append(f); image(i, f); }
     for (const c of q.choix || []) { const i = el("input", { type: q.multi ? "checkbox" : "radio", name: q.id, value: c[0], checked: (R[q.id] && R[q.id].c || []).includes(c[0]), onchange: change }), l = el("label", { className: "o" }, i, el("span", { textContent: c[1] }));
@@ -120,8 +186,7 @@ function ouvrir(d) {
   $("bt").replaceChildren(...Q.boutons.map(([v, t, p]) => el("button", { className: p ? "p" : "", textContent: t, onclick: () => finir(v) }))); $("bas").hidden = false; etat();
 }
 async function image(nom, f) {
-  try { const x = (await base.collection("questions-images").doc(nom).get()).data(); let s = x.d; for (let i = 1; i < (x.n || 1); i++) s += (await base.collection("questions-images").doc(nom + "~" + i).get()).data().d;
-    if (!/^data:image\/(jpeg|png);base64,/.test(s)) throw 0; const im = el("img", { src: s, alt: "Ton écriture à gauche, au propre à droite", onclick: () => f.classList.toggle("grand") }); f.replaceChildren(im);
+  try { const s = await charger(nom); const im = el("img", { src: s, alt: "Ton écriture à gauche, au propre à droite", onclick: () => f.classList.toggle("grand") }); f.replaceChildren(im);
     if (innerWidth < 700) { await im.decode(); if (im.naturalWidth === 1400) f.replaceChildren(moitie(im, 0, 812), moitie(im, 812, 1400)); } }
   catch (e) { f.replaceChildren(el("button", { textContent: "Image non chargée : réessayer", onclick: () => image(nom, f) })); }
 }
@@ -132,10 +197,11 @@ function moitie(im, a, b) {                              // petit écran : les d
   c.onclick = () => { c.style.width = c.style.width === "100%" ? c.width * 1.1 + "px" : "100%"; }; return c;
 }
 async function finir(v) {
+  if (v === "publier") { const q = fiches().find(q => val(q.id) === "corriger" && !rep(q.id).p); if (q) { $("t-" + q.id).focus(); return dire("Écris d'abord ce qu'il faut changer dans « " + q.t + " ».", true); } }
   clearTimeout(minuteur); document.querySelectorAll("footer button").forEach(b => b.disabled = true); dire("Envoi…");
   try { await garder({ fini: true, bouton: v }); try { localStorage.removeItem("questions-" + id); } catch (e) {}
     let r = "sans-cle"; try { await base.collection("donnees").doc("mise-au-propre").set({ demande: Date.now(), quoi: "reponse" }, { merge: true }); r = await reveiller("reponse"); } catch (e) {}
-    $("bas").hidden = true; scrollTo(0, 0); $("z").replaceChildren(el("h1", { textContent: "Merci !" }), el("p", { textContent: "Ta réponse est enregistrée. " + apresReveil(r) }), el("div", { className: "carte" }, el("button", { textContent: "Voir les autres questionnaires", onclick: () => accueil().catch(panne) }))); }
+    $("bas").hidden = true; scrollTo(0, 0); $("z").replaceChildren(el("h1", { textContent: "Merci !" }), el("p", { textContent: "Ta réponse est enregistrée. " + apresReveil(r) }), ...(v === "publier" && fiches().length && !revoir() ? [el("div", { className: "carte" }, boutonMoodle(id))] : []), el("div", { className: "carte" }, el("button", { textContent: "Voir les autres questionnaires", onclick: () => accueil().catch(panne) }))); }
   catch (e) { dire("Pas envoyé (" + (e.code || e.message) + "). Réessaie.", true); document.querySelectorAll("footer button").forEach(b => b.disabled = false); }
 }
 </script>
