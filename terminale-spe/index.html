@@ -1214,7 +1214,8 @@ body:has(.encre-zone.plein) .encre-avertissements { top: auto; bottom: 86px; }  
         .then(() => { const ci = cleCacheManuel(src, cle);
           return idbGet(ci).then(d => d || attendreSync().then(S => S ? S.manuel(cle, col) : null)
             .then(x => x && x.d && idbPut(ci, x.d).then(() => { if (ci !== src) idbSuppr(src); return x.d; }, () => x.d))); })
-        .then(d => { if (!d) { delete IMAGES[src]; throw new Error("exercice absent"); } return chargerImage(d); });
+        .then(d => { if (!d) throw new Error("exercice absent"); return chargerImage(d); })
+        .catch(e => { delete IMAGES[src]; throw e; });                  // échec (réseau…) : pas retenu, un nouvel essai relit le compte
       return IMAGES[src];
     }
     if (src.startsWith("idb:")) {                                       // capture enregistrée sur l'appareil
@@ -1252,13 +1253,27 @@ body:has(.encre-zone.plein) .encre-avertissements { top: auto; bottom: 86px; }  
     MANUEL.base = lib ? lib.getAttribute("src").split("site_libs/")[0] + MANUEL.dossier
                       : "https://maelmoignet-pixel.github.io/SiteWeb/" + MANUEL.dossier;   // fichier sur clé USB : depuis le site
   }
-  let indexManuel = null;
+  let indexManuel = null, indexGarde = false;                           // indexGarde : la liste vient de la copie de l'appareil, peut-être ancienne
+  function listeManuelRecue(d) {                                        // liste lue dans le compte : elle remplace la copie de l'appareil
+    indexGarde = false; idbPut("manuel-index", JSON.stringify(d.cles)).catch(() => {});
+    if (d.versions) { VERS_MANUEL = d.versions; idbPut("manuel-versions", JSON.stringify(d.versions)).catch(() => {}); }
+    return new Set(d.cles);
+  }
+  // Cherche dans la liste ; si rien n'est trouvé dans une copie gardée sur l'appareil, la liste du compte est relue avant d'abandonner
+  async function chercherManuel(trouver) {
+    const idx = await lireIndexManuel(), src = trouver(idx);
+    if (src || !MANUEL.prive || !indexGarde) return src;
+    const S = await attendreSync(), d = S ? await S.manuel("_index").catch(() => null) : null;
+    if (!d || !d.cles) throw new Error("reseau");
+    const neuf = listeManuelRecue(d); indexManuel = Promise.resolve(neuf);
+    return trouver(neuf);
+  }
   function lireIndexManuel() {                                          // manuel privé : Set des clés ; sinon { "n@p": fichier }
     if (MANUEL.prive) {                                                 // manuel privé : la liste des exercices (une lecture), puis l'image à la demande
       // la liste des exercices : en ligne si possible (et gardée sur l'appareil), sinon la copie gardée (hors ligne, Firebase en panne)
       const garde = () => idbGet("manuel-index").then(l => { if (!l) throw new Error(window.encreSync ? "absent" : "connexion"); return new Set(JSON.parse(l)); });
       indexManuel = indexManuel || attendreSync().then(S => S ? Promise.race([S.manuel("_index"), new Promise((_, ko) => setTimeout(() => ko(new Error("lent")), 6000))]) : null)
-        .catch(() => null).then(d => { if (d && d.cles) { idbPut("manuel-index", JSON.stringify(d.cles)).catch(() => {}); return new Set(d.cles); } return garde(); });
+        .catch(() => null).then(d => { if (d && d.cles) return listeManuelRecue(d); indexGarde = true; return garde(); });
     } else indexManuel = indexManuel || lireDonnees(MANUEL.base + "index.json", MANUEL.dossier);
     indexManuel.catch(() => { indexManuel = null; });
     return indexManuel;
@@ -1266,13 +1281,14 @@ body:has(.encre-zone.plein) .encre-avertissements { top: auto; bottom: 86px; }  
   const aCleManuel = (idx, k) => idx instanceof Set ? idx.has(k) : !!idx[k];
   const srcCleManuel = (idx, k) => MANUEL.prive ? "manuel:" + MANUEL.prive + "/" + k : MANUEL.base + idx[k];
   function trouverExercice(n, p) {
-    return lireIndexManuel().then(idx => { const q = [p, p + 1, p - 1, p + 2].find(x => aCleManuel(idx, n + "@" + x));   // page à une près (énoncé sur la page voisine)
-      if (q === undefined) throw new Error("absent"); return srcCleManuel(idx, n + "@" + q); });
+    return chercherManuel(idx => { const q = [p, p + 1, p - 1, p + 2].find(x => aCleManuel(idx, n + "@" + x));   // page à une près (énoncé sur la page voisine)
+      return q === undefined ? null : srcCleManuel(idx, n + "@" + q); }).then(src => { if (!src) throw new Error("absent"); return src; });
   }
   /* Plan B : la page entière du manuel (Sésamath : publiée dans pages-sesamath/ ; Terminale : clé « page@p » du manuel privé) */
   function trouverPage(p) {
     if (MANUEL.dossier && MANUEL.dossier.includes("exercices-sesamath")) return Promise.resolve(MANUEL.base.replace(/exercices-sesamath\/$/, "pages-sesamath/") + "p" + p + ".webp");
-    return lireIndexManuel().then(idx => { if (!aCleManuel(idx, "page@" + p)) throw new Error("page absente"); return srcCleManuel(idx, "page@" + p); });
+    return chercherManuel(idx => aCleManuel(idx, "page@" + p) ? srcCleManuel(idx, "page@" + p) : null)
+      .then(src => { if (!src) throw new Error("page absente"); return src; });
   }
   Zone.toutes = [];
   /* Les blocs qui reçoivent une zone d'écriture */
@@ -1425,7 +1441,7 @@ body:has(.encre-zone.plein) .encre-avertissements { top: auto; bottom: 86px; }  
     async function insererExercice(n, p, msg) {
       msg.textContent = "Recherche…";
       try { const src = await trouverExercice(n, p); placerImage(src, await chargerImage(src), { n, p }); msg.textContent = ""; }
-      catch (e) { msg.textContent = e.message === "connexion" ? "Connectez-vous (☁) pour le manuel" : "Exercice n°" + n + " p." + p + " introuvable";
+      catch (e) { msg.textContent = e.message === "connexion" ? "Connectez-vous (☁) pour le manuel" : e.message === "reseau" ? "Le compte ne répond pas (réseau ?) : réessayez" : "Exercice n°" + n + " p." + p + " introuvable";
         if (window.__noterErreur) window.__noterErreur("exercice n°" + n + " p." + p + " : " + e.message, MANUEL ? MANUEL.nom : ""); }
     }
     function ouvrirPage(p, msg) {                                       // plan B : page entière -> zones choisies à la main
@@ -3137,7 +3153,7 @@ body:has(.encre-zone.plein) .encre-avertissements { top: auto; bottom: 86px; }  
       titre.textContent = "Chargement de la page " + q + "…";
       try { const s = await trouverPage(q), i = await chargerImage(s);
         p = q; src = s; im = i; img.src = i.src; zones = []; enCours = null; dessinerZones(); if (msg) msg.textContent = ""; return true; }
-      catch (e) { const t = e.message === "connexion" ? "Connectez-vous (☁) pour le manuel" : "Page " + q + " non disponible";
+      catch (e) { const t = e.message === "connexion" ? "Connectez-vous (☁) pour le manuel" : e.message === "reseau" ? "Le compte ne répond pas (réseau ?) : réessayez" : "Page " + q + " non disponible";
         if (!im) { fermer(); if (msg) msg.textContent = t; } else { titre.textContent = t; setTimeout(aide, 2500); }
         if (window.__noterErreur) window.__noterErreur("page " + q + " du manuel : " + e.message, MANUEL ? MANUEL.nom : ""); return false; }
     }
@@ -3595,7 +3611,7 @@ body:has(.encre-zone.plein) .encre-avertissements { top: auto; bottom: 86px; }  
   const cleCache = url => { const u = new URL(url); let p = u.pathname; if (p.endsWith("/")) p += "index.html"; return u.origin + p; };
   let preparation = false;
   // encadré de progression (en bas à gauche) : on voit que la préparation avance, ou ce qui l'a bloquée
-  const VERSION_TABLEAU = "11/12 à 14h18";                      // remplacée par la date de publication (publier.sh)
+  const VERSION_TABLEAU = "14/12 à 08h37";                      // remplacée par la date de publication (publier.sh)
   function progres(texte, part, etat) {
     let d = document.querySelector(".encre-hl-progres");
     if (!d) { d = document.createElement("div"); d.className = "encre-hl-progres"; d.innerHTML = '<button title="Masquer">✕</button><span></span><div class="barre"><i></i></div>';
