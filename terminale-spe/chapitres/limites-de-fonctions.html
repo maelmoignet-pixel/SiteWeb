@@ -1174,7 +1174,10 @@ body:has(.encre-zone.plein) .encre-avertissements { top: auto; bottom: 86px; }  
                     "premiere-tc": { dossier: "premiere-tc/exercices-sesamath/", lien: "https://manuel.sesamath.net/numerique/?ouvrage=ms1tces_2023", nom: "manuel Sésamath Première tronc commun (CC BY-SA)" },
                     "terminale-spe": { lien: "https://www.lelivrescolaire.fr/page/48150563?num=0&singlePageIndex=1", nom: "Le Livre Scolaire",
                                        prive: "manuel-tle" } };   // exercices découpés dans le Firebase de Maël (droits d'auteur : jamais sur le site)
-  const niveau = window.ENCRE_NIVEAU || (location.pathname.match(/\/(seconde|premiere-spe|premiere-tc|terminale-spe)\//) || [])[1];
+  /* TD découpé en exercices (td2-exos/n<N>.webp, à côté du cours) : affichés comme ceux du manuel, seulement sur les pages listées ici */
+  const TD_EXOS = { "/terminale-spe/cours/espace-1/": { nom: "TD2", dossier: "td2-exos/" } };
+  const TD = (Object.entries(TD_EXOS).find(([c]) => location.pathname.includes(c)) || [])[1] || null;
+  const niveau = window.ENCRE_NIVEAU ||(location.pathname.match(/\/(seconde|premiere-spe|premiere-tc|terminale-spe)\//) || [])[1];
   const MANUEL = MANUELS[niveau] ? Object.assign({}, MANUELS[niveau]) : null;
   const HORS_LIGNE = location.protocol === "file:";                   // version hors ligne (clé USB, kit de secours)
   if (MANUEL && MANUEL.prive && HORS_LIGNE) { MANUEL.dossier = "terminale-spe/exercices-lls/"; delete MANUEL.prive; }   // copie privée, présente seulement dans la version hors ligne
@@ -1361,7 +1364,7 @@ body:has(.encre-zone.plein) .encre-avertissements { top: auto; bottom: 86px; }  
     const REDUC_MANUEL_COPIE = 0.67;                                    // taille d'arrivée des exercices du manuel et des copies (1 = ancienne taille)
     function placerImage(src, im, infos, marge = 30, largeur = 1150, taille = 0) {   // taille : px par pixel d'image, fixe (même taille de caractères pour toutes)
       let w = taille ? Math.min(LARGEUR - 60, im.naturalWidth * taille) : Math.min(largeur, LARGEUR - 60, im.naturalWidth * 1.6);
-      if (!taille && infos && (infos.copie || infos.p !== undefined)) w *= REDUC_MANUEL_COPIE;   // exercices / pages du manuel et copies d'élèves : plus petits d'office
+      if (!taille && infos && (infos.copie || infos.td || infos.p !== undefined)) w *= REDUC_MANUEL_COPIE;   // exercices / pages du manuel, du TD et copies d'élèves : plus petits d'office
       const h = w * im.naturalHeight / im.naturalWidth;
       const y = basContenu() + marge, e = Object.assign({ id: nouvelId("i"), src, x: 30, y, w, h }, infos);
       exos.push(e); imgExos.set(src, im); sauverExos();
@@ -1379,6 +1382,12 @@ body:has(.encre-zone.plein) .encre-avertissements { top: auto; bottom: 86px; }  
       try { const src = await trouverExercice(n, p); placerImage(src, await chargerImage(src), { n, p }); msg.textContent = ""; }
       catch (e) { msg.textContent = e.message === "connexion" ? "Connectez-vous (☁) pour le manuel" : e.message === "reseau" ? "Le compte ne répond pas (réseau ?) : réessayez" : "Exercice n°" + n + " p." + p + " introuvable";
         if (window.__noterErreur) window.__noterErreur("exercice n°" + n + " p." + p + " : " + e.message, MANUEL ? MANUEL.nom : ""); }
+    }
+    async function insererExoTD(n, msg) {                               // exercice n du TD de la page (même taille et même usage qu'un exercice du manuel)
+      msg.textContent = "Recherche…";
+      const src = new URL(TD.dossier + "n" + n + ".webp", location.href).href;
+      try { placerImage(src, await chargerImage(src), { n, td: TD.nom, legende: TD.nom + " — Exercice " + n }); msg.textContent = ""; }
+      catch (e) { delete IMAGES[src]; msg.textContent = "Exercice " + n + " du " + TD.nom + " introuvable"; }
     }
     function ouvrirPage(p, msg) {                                       // plan B : page entière -> zones choisies à la main
       msg.textContent = "Ouverture de la page " + p + "…";
@@ -1799,6 +1808,7 @@ body:has(.encre-zone.plein) .encre-avertissements { top: auto; bottom: 86px; }  
             ${MANUEL && (MANUEL.dossier || MANUEL.prive) ? "" : '<button data-a="retirer-exo" aria-label="Retirer ce qui est sélectionné">Retirer</button><span class="m-msg"></span>'}</span>` : ""}
         ${opts.flottant && MANUEL && (MANUEL.dossier || MANUEL.prive) ? `<span class="encre-manuel"><input class="m-num" inputmode="none" readonly data-chiffres="3" pattern="[0-9]*" placeholder="N°" aria-label="Numéro de l'exercice">
             <input class="m-page" inputmode="none" readonly data-chiffres="3" pattern="[0-9]*" placeholder="Page" aria-label="Page du manuel"><button data-a="manuel">Afficher l'exercice</button>
+            ${TD ? `<input class="m-td" inputmode="none" readonly data-chiffres="2" pattern="[0-9]*" placeholder="N° ${TD.nom}" aria-label="Numéro de l'exercice du ${TD.nom}"><button data-a="td">Exercice du ${TD.nom}</button>` : ""}
             <button data-a="retirer-exo" aria-label="Retirer ce qui est sélectionné">Retirer</button><span class="m-msg"></span></span>` : ""}
         <span class="droite">${opts.flottant ? `<select data-a="date" aria-label="Séance">${opts.dates.map(([v, t]) => `<option value="${v}" ${v === opts.date ? "selected" : ""}>${t}</option>`).join("")}</select>`
           : '<button data-a="plein">Plein écran</button>'}<button data-a="effacer" class="danger">Tout effacer</button><button data-a="reduire">${opts.flottant ? "Retour au cours" : "Réduire"}</button></span>
@@ -1961,6 +1971,11 @@ body:has(.encre-zone.plein) .encre-avertissements { top: auto; bottom: 86px; }  
           const n = zone.querySelector(".m-num").value.replace(/\D/g, ""), p = zone.querySelector(".m-page").value.replace(/\D/g, "");
           if (n && p) { insererExercice(+n, +p, zone.querySelector(".m-msg")); zone.querySelector(".m-num").value = ""; }
           else if (p) ouvrirPage(+p, zone.querySelector(".m-msg"));         // page seule : la page entière, on y sélectionne l'exercice
+          return;
+        }
+        case "td": {
+          const i = zone.querySelector(".m-td"), n = i.value.replace(/\D/g, "");
+          if (n) { insererExoTD(+n, zone.querySelector(".m-msg")); i.value = ""; }
           return;
         }
         case "retirer-exo": {                                              // retire CE QUI EST SÉLECTIONNÉ (outil ✥) : image, TeX, copie, graphique entier
@@ -3156,13 +3171,14 @@ body:has(.encre-zone.plein) .encre-avertissements { top: auto; bottom: 86px; }  
   }
   document.addEventListener("pointerdown", e => {
     if (pave && pave.contains(e.target)) return;                       // une touche du pavé
-    const inp = e.target.closest && e.target.closest("input.m-num, input.m-page, .encre-auto-reglages input[type=number]");
+    const inp = e.target.closest && e.target.closest("input.m-num, input.m-page, input.m-td, .encre-auto-reglages input[type=number]");
     if (!inp) { if (pave) fermerPave(); return; }
     e.preventDefault(); inp.blur();                                     // pas de clavier du système : le pavé
     const zone = inp.closest(".encre-zone"), num = zone && zone.querySelector("input.m-num"), page = zone && zone.querySelector("input.m-page");
     const afficher = () => { const b = zone && zone.querySelector('[data-a="manuel"]'); if (b && num.value && page.value) b.click(); };
     if (inp === num) ouvrirPave(num, () => ouvrirPave(page, afficher, "Afficher"));
     else if (inp === page) ouvrirPave(page, afficher, "Afficher");
+    else if (inp.classList.contains("m-td")) ouvrirPave(inp, () => { const b = zone && zone.querySelector('[data-a="td"]'); if (b && inp.value) b.click(); }, "Afficher");
     else ouvrirPave(inp, null);
   }, true);
 
@@ -3547,7 +3563,7 @@ body:has(.encre-zone.plein) .encre-avertissements { top: auto; bottom: 86px; }  
   const cleCache = url => { const u = new URL(url); let p = u.pathname; if (p.endsWith("/")) p += "index.html"; return u.origin + p; };
   let preparation = false;
   // encadré de progression (en bas à gauche) : on voit que la préparation avance, ou ce qui l'a bloquée
-  const VERSION_TABLEAU = "14/12 à 08h37";                      // remplacée par la date de publication (publier.sh)
+  const VERSION_TABLEAU = "16/12 à 18h33";                      // remplacée par la date de publication (publier.sh)
   function progres(texte, part, etat) {
     let d = document.querySelector(".encre-hl-progres");
     if (!d) { d = document.createElement("div"); d.className = "encre-hl-progres"; d.innerHTML = '<button title="Masquer">✕</button><span></span><div class="barre"><i></i></div>';
