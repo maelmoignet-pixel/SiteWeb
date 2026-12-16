@@ -1,0 +1,2 @@
+Exercices du TD « Fonctions de référence » (Seconde), un fichier par exercice (n<numéro>.webp),
+recompilés en colonne de 18 cm depuis la source du TD. Affichés dans la feuille d’exercices du mode tableau (champ « N° TD »).
