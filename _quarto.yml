@@ -28,6 +28,8 @@ project:
     - "seconde/exercices-sesamath/*"
     - "premiere-spe/exercices-sesamath/*"
     - "premiere-tc/exercices-sesamath/*"
+    # TD2 de Terminale (espace) découpé en exercices, affiché dans la feuille d'exercices comme le manuel
+    - "terminale-spe/cours/espace-1/td2-exos/*"
     # Pages entières de ces manuels (plan B : page seule -> l'exercice choisi à la main)
     - "seconde/pages-sesamath/*"
     - "premiere-spe/pages-sesamath/*"
