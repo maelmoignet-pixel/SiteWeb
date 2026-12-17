@@ -3962,7 +3962,8 @@ body:has(.encre-zone.plein) .encre-avertissements { top: auto; bottom: 86px; }  
     : document.querySelector("main .chapitres") ? /^bacs? blancs?/i : null;           // page de niveau : celle qui liste les chapitres (aussi pour un niveau créé ensuite)
   const titresArdoise = PARTIES_ARDOISE ? [...document.querySelectorAll("main h2")].filter(h => PARTIES_ARDOISE.test(h.textContent.trim())) : [];
   const PAGE_NIVEAU = !!document.querySelector("main .chapitres") && !/\/chapitres\//.test(location.pathname);   // + une ardoise du niveau, hors chapitres
-  if (!blocs.length && !titresArdoise.length && !PAGE_NIVEAU) return;
+  const PAGE_COURS = /\/cours\/.+\.html$/.test(location.pathname);              // page de cours : feuille d'exercices même sans exemple ni application (ex. Vecteurs 1 de Seconde)
+  if (!blocs.length && !titresArdoise.length && !PAGE_NIVEAU && !PAGE_COURS) return;
   const menu = document.createElement("div"); menu.className = "encre-menu";
   menu.innerHTML = `<span class="info"></span><button data-m="sync" class="sync">☁ Se connecter</button><button data-m="exp">Enregistrer les notes</button><button data-m="imp">Charger des notes</button>${location.protocol === "file:" ? '<button data-m="usb" class="usb">Exporter pour le Chromebook</button>' : '<button data-m="hl">Préparer le hors ligne</button>'}<button data-m="diag">Diagnostic</button><button data-m="hist">Versions gardées</button><input type="file" accept=".json" hidden>`;
   document.body.appendChild(menu);
@@ -3978,7 +3979,7 @@ body:has(.encre-zone.plein) .encre-avertissements { top: auto; bottom: 86px; }  
   /* Feuilles d'exercices écrites depuis une page de chapitre (le bouton y était apparu par erreur, le 13 octobre 2026) :
      rangées dans le cours du chapitre, là où est le bouton. Rien n'est perdu : fusion sans doublon si le cours a déjà une feuille ce jour-là. */
   function rangerFeuillesDansLeCours() {
-    if (blocs.length) return;
+    if (blocs.length || PAGE_COURS) return;
     const a = document.querySelector('main a[href*="cours/"][href$=".html"]'); if (!a) return;
     let cible; try { cible = nomDePage(a.getAttribute("href")); } catch (e) { return; }
     if (cible === PAGE) return;
@@ -3994,7 +3995,7 @@ body:has(.encre-zone.plein) .encre-avertissements { top: auto; bottom: 86px; }  
   function majBoutonExos() {
     if (bExos.isConnected) return;
     let deja = false; try { for (let i = 0; i < ST.length && !deja; i++) { const k = ST.key(i); deja = !!k && (k.startsWith(PREFIXE_EXOS) || k.startsWith(PAGE + "#exos-img:")); } } catch (e) {}
-    if (blocs.length || deja) document.body.appendChild(bExos);
+    if (blocs.length || PAGE_COURS || deja) document.body.appendChild(bExos);
   }
   majBoutonExos();
   /* Surligneur et pointeur sur la page du cours (hors des zones d'écriture) : un calque transparent par-dessus la page.
@@ -4087,7 +4088,7 @@ body:has(.encre-zone.plein) .encre-avertissements { top: auto; bottom: 86px; }  
     z.ouvrir();
   }
   bExos.onclick = () => ouvrirExos(isoJour(new Date()));
-  if (location.hash === "#exercices" && blocs.length) setTimeout(() => ouvrirExos(isoJour(new Date())), 400);   // « Feuille d'exercices du jour » de Ma séance
+  if (location.hash === "#exercices" && (blocs.length || PAGE_COURS)) setTimeout(() => ouvrirExos(isoJour(new Date())), 400);   // « Feuille d'exercices du jour » de Ma séance
 
   /* Ardoises : clés « …/index.html|ardoise:<partie>:<date> » (adresse du niveau toujours écrite avec index.html, pour le cahier de texte) */
   const BASE_ARDOISE = PAGE.replace(/\/$/, "/index.html");
@@ -4678,7 +4679,7 @@ body:has(.encre-zone.plein) .encre-avertissements { top: auto; bottom: 86px; }  
   const cleCache = url => { const u = new URL(url); let p = u.pathname; if (p.endsWith("/")) p += "index.html"; return u.origin + p; };
   let preparation = false;
   // encadré de progression (en bas à gauche) : on voit que la préparation avance, ou ce qui l'a bloquée
-  const VERSION_TABLEAU = "16/12 à 18h40";                      // remplacée par la date de publication (publier.sh)
+  const VERSION_TABLEAU = "17/12 à 19h31";                      // remplacée par la date de publication (publier.sh)
   function progres(texte, part, etat) {
     let d = document.querySelector(".encre-hl-progres");
     if (!d) { d = document.createElement("div"); d.className = "encre-hl-progres"; d.innerHTML = '<button title="Masquer">✕</button><span></span><div class="barre"><i></i></div>';
