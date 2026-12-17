@@ -471,12 +471,7 @@ Le terme d’indice 1 est <span class="math inline">u_1=2 \times 1-1=1</span>.</
 <p>Dans ce cas, chaque terme s’obtient de proche en proche. C’est pourquoi la connaissance du terme initial est indispensable.</p>
 </div>
 <div class="exemple">
-<p>Soit <span class="math inline">(u_n)</span> la suite définie sur <span class="math inline">\mathbb{N}</span> par <span class="math inline">\left \{
-        \begin{array} {c @{=} c}
-            u_0 &amp; -5\\
-            u_{n+1} &amp; 2u_n+3 \\
-        \end{array}
-        \right.</span> Ses premiers termes sont :<br>
+<p>Soit <span class="math inline">(u_n)</span> la suite définie sur <span class="math inline">\mathbb{N}</span> par <span class="math inline">\begin{cases} u_0=-5\\ u_{n+1}=2u_n+3 \end{cases}</span> Ses premiers termes sont :<br>
 <span class="math inline">u_0=-5</span><br>
 <span class="math inline">u_1=2 \times u_0+3=-7</span><br>
 <span class="math inline">u_2=2 \times u_1+3=-11</span></p>
@@ -4136,7 +4131,7 @@ body:has(.encre-zone.plein) .encre-avertissements { top: auto; bottom: 86px; }  
   const cleCache = url => { const u = new URL(url); let p = u.pathname; if (p.endsWith("/")) p += "index.html"; return u.origin + p; };
   let preparation = false;
   // encadré de progression (en bas à gauche) : on voit que la préparation avance, ou ce qui l'a bloquée
-  const VERSION_TABLEAU = "16/12 à 18h40";                      // remplacée par la date de publication (publier.sh)
+  const VERSION_TABLEAU = "17/12 à 19h17";                      // remplacée par la date de publication (publier.sh)
   function progres(texte, part, etat) {
     let d = document.querySelector(".encre-hl-progres");
     if (!d) { d = document.createElement("div"); d.className = "encre-hl-progres"; d.innerHTML = '<button title="Masquer">✕</button><span></span><div class="barre"><i></i></div>';

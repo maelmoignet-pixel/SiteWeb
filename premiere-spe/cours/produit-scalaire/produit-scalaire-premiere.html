@@ -808,7 +808,7 @@ Solution
 <div id="callout-10" class="callout-10-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <p>On note <span class="math inline">I</span> le milieu de <span class="math inline">[AB]</span><br>
-<span class="math inline">\overrightarrow{MA}\cdot\overrightarrow{MB}=MI^2-\dfrac{1}{4}AB^2=5</span> Ainsi <span class="math inline">MI^2=5+\dfrac{1}{4}AB^2=5+\dfrac{1}{4}\cdot 36=9</span>. Ainsi l’ensemble des points <span class="math inline">M</span> est le cercle de centre <span class="math inline">I</span> et de rayon 3.</p>
+<span class="math inline">\overrightarrow{MA}\cdot\overrightarrow{MB}=MI^2-\dfrac{1}{4}AB^2=5</span> Ainsi <span class="math inline">MI^2=5+\dfrac{1}{4}AB^2=5+\dfrac{1}{4}\cdot 36=14</span>. Ainsi l’ensemble des points <span class="math inline">M</span> est le cercle de centre <span class="math inline">I</span> et de rayon <span class="math inline">\sqrt{14}</span>.</p>
 </div>
 </div>
 </div>
@@ -4161,7 +4161,7 @@ body:has(.encre-zone.plein) .encre-avertissements { top: auto; bottom: 86px; }  
   const cleCache = url => { const u = new URL(url); let p = u.pathname; if (p.endsWith("/")) p += "index.html"; return u.origin + p; };
   let preparation = false;
   // encadré de progression (en bas à gauche) : on voit que la préparation avance, ou ce qui l'a bloquée
-  const VERSION_TABLEAU = "16/12 à 18h40";                      // remplacée par la date de publication (publier.sh)
+  const VERSION_TABLEAU = "17/12 à 19h17";                      // remplacée par la date de publication (publier.sh)
   function progres(texte, part, etat) {
     let d = document.querySelector(".encre-hl-progres");
     if (!d) { d = document.createElement("div"); d.className = "encre-hl-progres"; d.innerHTML = '<button title="Masquer">✕</button><span></span><div class="barre"><i></i></div>';
