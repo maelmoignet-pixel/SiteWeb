@@ -479,7 +479,7 @@ Soient $A$ et $B$ deux points donnés tels que $AB=6$. Déterminer l'ensemble de
 ## Solution
 
 On note $I$ le milieu de $[AB]$\
-$\overrightarrow{MA}\cdot\overrightarrow{MB}=MI^2-\dfrac{1}{4}AB^2=5$ Ainsi $MI^2=5+\dfrac{1}{4}AB^2=5+\dfrac{1}{4}\cdot 36=9$. Ainsi l'ensemble des points $M$ est le cercle de centre $I$ et de rayon 3.
+$\overrightarrow{MA}\cdot\overrightarrow{MB}=MI^2-\dfrac{1}{4}AB^2=5$ Ainsi $MI^2=5+\dfrac{1}{4}AB^2=5+\dfrac{1}{4}\cdot 36=14$. Ainsi l'ensemble des points $M$ est le cercle de centre $I$ et de rayon $\sqrt{14}$.
 :::
 
 ::: {.proposition}

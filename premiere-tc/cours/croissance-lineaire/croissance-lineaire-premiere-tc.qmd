@@ -242,12 +242,7 @@ Le calcul annuel des intérêts d'un capital est un phénomène discret dont la 
     :::
 
     ::: {.exemple}
-    Soit $(u_n)$ la suite définie sur $\mathbb{N}$ par $\left \{
-            \begin{array} {c @{=} c}
-                u_0 & -5\\
-                u_{n+1} & 2u_n+3 \\
-            \end{array}
-            \right.$ Ses premiers termes sont :\
+    Soit $(u_n)$ la suite définie sur $\mathbb{N}$ par $\begin{cases} u_0=-5\\ u_{n+1}=2u_n+3 \end{cases}$ Ses premiers termes sont :\
     $u_0=-5$\
     $u_1=2 \times u_0+3=-7$\
     $u_2=2 \times u_1+3=-11$
